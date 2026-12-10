@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { PRIORITIES, STATUSES } from "@/lib/tasks";
 import TaskForm from "./components/TaskForm";
 import TaskList from "./components/TaskList";
+import KanbanBoard from "./components/KanbanBoard";
 
 const EMPTY_FILTERS = { status: "", priority: "", q: "" };
 
@@ -29,6 +30,7 @@ export default function Home() {
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [view, setView] = useState("list");
 
   useEffect(() => {
     request("/api/tasks")
@@ -72,6 +74,28 @@ export default function Home() {
     }
   }
 
+  async function changeStatus(task, status) {
+    try {
+      const updated = await request(`/api/tasks/${task.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: task.title,
+          description: task.description,
+          due_date: task.due_date,
+          priority: task.priority,
+          status,
+        }),
+      });
+      setTasks((current) =>
+        sortTasks(current.map((item) => (item.id === updated.id ? updated : item)))
+      );
+      setError("");
+    } catch (moveError) {
+      setError(moveError.message);
+    }
+  }
+
   const query = filters.q.trim().toLowerCase();
   const visibleTasks = tasks.filter(
     (task) =>
@@ -84,7 +108,7 @@ export default function Home() {
     <main className="page">
       <header className="page-header">
         <h1>Менеджер задач</h1>
-        <p className="muted">Личные задачи: сроки, приоритеты и статусы.</p>
+        <p className="muted">Личные задачи: сроки, приоритеты, статусы и канбан-доска.</p>
       </header>
 
       <section className="card">
@@ -136,16 +160,35 @@ export default function Home() {
         <span className="counter">
           {visibleTasks.length} из {tasks.length}
         </span>
+
+        <div className="view-toggle">
+          <button
+            type="button"
+            className={view === "list" ? "active" : ""}
+            onClick={() => setView("list")}
+          >
+            Список
+          </button>
+          <button
+            type="button"
+            className={view === "board" ? "active" : ""}
+            onClick={() => setView("board")}
+          >
+            Канбан
+          </button>
+        </div>
       </section>
 
       {loading ? (
         <p className="muted">Загрузка…</p>
-      ) : (
+      ) : view === "list" ? (
         <TaskList
           tasks={visibleTasks}
           onEdit={(task) => setEditing(task)}
           onDelete={deleteTask}
         />
+      ) : (
+        <KanbanBoard tasks={visibleTasks} onStatusChange={changeStatus} />
       )}
     </main>
   );
