@@ -6,9 +6,9 @@
     "node": ">=22.5"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "node launch.cjs dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node launch.cjs start",
     "lint": "eslint"
   },
   "dependencies": {
